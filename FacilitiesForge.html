@@ -1,0 +1,2195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FacilityForge — Asset Management</title>
+<script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --panel: #ffffff;
+    --ink: #1a2332;
+    --ink-secondary: #4a5568;
+    --muted: #718096;
+    --accent: #2c5282;
+    --accent-hover: #234875;
+    --accent-light: #ebf4ff;
+    --success: #38a169;
+    --warn: #d69e2e;
+    --danger: #c53030;
+    --border: #e2e8f0;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+    --header-bg: linear-gradient(135deg, #2c5282 0%, #2b6cb0 100%);
+    --table-hover: #f7fafc;
+    --input-bg: #ffffff;
+    --stat-selected: #ebf4ff;
+  }
+
+  [data-theme="dark"] {
+    --bg: #1a202c;
+    --panel: #2d3748;
+    --ink: #f7fafc;
+    --ink-secondary: #cbd5e0;
+    --muted: #a0aec0;
+    --accent: #63b3ed;
+    --accent-hover: #4299e1;
+    --accent-light: #2a4365;
+    --success: #68d391;
+    --warn: #f6e05e;
+    --danger: #fc8181;
+    --border: #4a5568;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.4);
+    --header-bg: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);
+    --table-hover: #374151;
+    --input-bg: #2d3748;
+    --stat-selected: #2a4365;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    transition: background 0.3s, color 0.3s;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--header-bg);
+    color: white;
+    padding: 20px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow-lg);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.3px; }
+  header .sub { font-size: 12px; opacity: 0.9; margin-top: 3px; font-weight: 400; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button {
+    cursor: pointer;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: white; color: var(--accent); }
+  .btn-primary:hover { background: #f0f4f8; }
+  .btn-secondary { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); }
+  .btn-secondary:hover { background: rgba(255,255,255,0.25); }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-accent:hover { background: var(--accent-hover); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { opacity: 0.9; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--table-hover); }
+
+  .theme-toggle, .about-toggle {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 8px 12px;
+    font-size: 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover, .about-toggle:hover { background: rgba(255,255,255,0.25); }
+
+  main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--panel);
+    border-radius: 8px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--accent);
+    transition: all 0.2s;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+  }
+  .stat-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .stat-card.selected {
+    background: var(--stat-selected);
+    box-shadow: var(--shadow-lg);
+    border-left-width: 6px;
+  }
+  .stat-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .stat-card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+  .stat-card .value { font-size: 28px; font-weight: 700; margin-top: 6px; color: var(--ink); }
+  .stat-card.green { border-left-color: var(--success); }
+  .stat-card.orange { border-left-color: var(--warn); }
+  .stat-card.red { border-left-color: var(--danger); }
+
+  .toolbar {
+    background: var(--panel);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+    transition: all 0.3s;
+  }
+  .toolbar input, .toolbar select {
+    padding: 9px 13px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+    background: var(--input-bg);
+    color: var(--ink);
+    transition: all 0.2s;
+  }
+  .toolbar input:focus, .toolbar select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+  .toolbar input[type="search"] { flex: 1; min-width: 220px; }
+
+  .table-wrap {
+    background: var(--panel);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+  th { background: var(--bg); font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: var(--table-hover); }
+  tbody tr:last-child td { border-bottom: none; }
+  
+  /* Checkbox styling */
+  .row-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+  .select-all-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+  tbody tr.selected {
+    background: var(--accent-light);
+  }
+  [data-theme="dark"] tbody tr.selected {
+    background: var(--accent-light);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 4px 11px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .tag-active { background: #c6f6d5; color: #22543d; }
+  .tag-maintenance { background: #fefcbf; color: #744210; }
+  .tag-retired { background: #fed7d7; color: #742a2a; }
+  .tag-stored { background: #bee3f8; color: #2a4365; }
+
+  [data-theme="dark"] .tag-active { background: #276749; color: #c6f6d5; }
+  [data-theme="dark"] .tag-maintenance { background: #744210; color: #fefcbf; }
+  [data-theme="dark"] .tag-retired { background: #742a2a; color: #fed7d7; }
+  [data-theme="dark"] .tag-stored { background: #2a4365; color: #bee3f8; }
+
+  /* Inline status select */
+  .inline-status {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    background: var(--input-bg);
+    color: var(--ink);
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .inline-status:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+  .inline-status.status-active { background: #c6f6d5; color: #22543d; border-color: #9ae6b4; }
+  .inline-status.status-maintenance { background: #fefcbf; color: #744210; border-color: #f6e05e; }
+  .inline-status.status-retired { background: #fed7d7; color: #742a2a; border-color: #feb2b2; }
+  .inline-status.status-stored { background: #bee3f8; color: #2a4365; border-color: #90cdf4; }
+  [data-theme="dark"] .inline-status.status-active { background: #276749; color: #c6f6d5; border-color: #2f855a; }
+  [data-theme="dark"] .inline-status.status-maintenance { background: #744210; color: #fefcbf; border-color: #975a16; }
+  [data-theme="dark"] .inline-status.status-retired { background: #742a2a; color: #fed7d7; border-color: #9b2c2c; }
+  [data-theme="dark"] .inline-status.status-stored { background: #2a4365; color: #bee3f8; border-color: #2b6cb0; }
+
+  .row-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 5px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty h3 { margin: 0 0 8px; color: var(--ink); font-weight: 600; }
+
+  /* Bulk Actions Bar */
+  .bulk-actions {
+    background: var(--accent);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-lg);
+    animation: slideDown 0.3s ease;
+  }
+  .bulk-actions.show { display: flex; }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .bulk-actions .info {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .bulk-actions .actions {
+    display: flex;
+    gap: 10px;
+  }
+  .bulk-actions button {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+  .bulk-actions button:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--panel);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    transition: all 0.3s;
+  }
+  .modal.wide { max-width: 900px; }
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h2 { margin: 0; font-size: 19px; font-weight: 600; }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    line-height: 1;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .form-grid .full { grid-column: 1 / -1; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--ink-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 10px 13px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    background: var(--input-bg);
+    color: var(--ink);
+    transition: all 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .form-group .field-error {
+    color: var(--danger);
+    font-size: 11px;
+    margin-top: 4px;
+    display: none;
+  }
+  .form-group.has-error input,
+  .form-group.has-error select {
+    border-color: var(--danger);
+  }
+  .form-group.has-error .field-error { display: block; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--ink);
+    color: white;
+    padding: 13px 20px;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    z-index: 200;
+    font-weight: 500;
+    max-width: 400px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+
+  /* QR Modal */
+  .qr-modal-content {
+    text-align: center;
+    padding: 20px;
+  }
+  .qr-code-container {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    display: inline-block;
+    margin: 20px 0;
+    box-shadow: var(--shadow);
+  }
+  .qr-label {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--ink-secondary);
+  }
+  .qr-asset-tag {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 8px;
+    letter-spacing: 1px;
+    font-family: 'Courier New', monospace;
+    background: var(--accent-light);
+    padding: 6px 14px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+
+  /* Reports */
+  .report-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 0;
+  }
+  .report-tab {
+    padding: 10px 16px;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .report-tab:hover { color: var(--ink); }
+  .report-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .report-content { display: none; }
+  .report-content.active { display: block; }
+  .report-section {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .report-section h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .report-table th, .report-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .report-table th {
+    background: var(--accent);
+    color: white;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .report-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .report-summary-item {
+    background: var(--panel);
+    padding: 14px;
+    border-radius: 6px;
+    border-left: 3px solid var(--accent);
+  }
+  .report-summary-item .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .report-summary-item .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+
+  /* CSV import preview */
+  .csv-preview {
+    max-height: 300px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-top: 12px;
+  }
+  .csv-preview table { font-size: 12px; }
+  .csv-preview th { position: sticky; top: 0; background: var(--accent); color: white; }
+  .csv-mapping {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  /* About / Contact Modal */
+  .about-content {
+    text-align: center;
+    padding: 10px 0;
+  }
+  .about-logo {
+    font-size: 56px;
+    margin-bottom: 10px;
+  }
+  .about-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 4px;
+  }
+  .about-version {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .about-card {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .about-card h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .about-contact-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .about-contact-row:last-child { border-bottom: none; }
+  .about-contact-row .icon {
+    font-size: 18px;
+    width: 28px;
+    text-align: center;
+  }
+  .about-contact-row .label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    min-width: 80px;
+  }
+  .about-contact-row .value {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .about-contact-row a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .about-contact-row a:hover { text-decoration: underline; }
+  .license-box {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-secondary);
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+  }
+  .license-box strong { color: var(--ink); }
+
+  /* Footer */
+  footer {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 20px 32px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: auto;
+  }
+  footer a { color: var(--accent); text-decoration: none; cursor: pointer; }
+  footer a:hover { text-decoration: underline; }
+  footer .footer-main { margin-bottom: 6px; font-weight: 500; color: var(--ink-secondary); }
+
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    header { flex-direction: column; align-items: flex-start; padding: 18px 20px; }
+    main { padding: 18px 20px; }
+    table { font-size: 12px; }
+    th, td { padding: 9px 10px; }
+    .csv-mapping { grid-template-columns: 1fr; }
+    .bulk-actions { flex-direction: column; gap: 10px; }
+    .bulk-actions .actions { width: 100%; justify-content: space-between; }
+  }
+
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      background: white;
+      color: black;
+      padding: 20px;
+    }
+    #printArea h1, #printArea h2, #printArea h3 { color: black; }
+    #printArea table { border-collapse: collapse; width: 100%; }
+    #printArea th, #printArea td { border: 1px solid #333; padding: 8px; font-size: 11px; }
+    #printArea th { background: #2c5282 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚙️ FacilityForge</h1>
+    <div class="sub">Facilities Management & Asset Tagging System</div>
+  </div>
+  <div class="actions">
+    <button class="about-toggle" onclick="openAbout()" title="About / Contact">ℹ️</button>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌓</button>
+    <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📂 Import .fmgm</button>
+    <input type="file" id="importFile" accept=".fmgm,.json" style="display:none" onchange="importFile(event)" />
+    <button class="btn-secondary" onclick="document.getElementById('csvFile').click()">📊 Import CSV</button>
+    <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="importCSV(event)" />
+    <button class="btn-secondary" onclick="exportFMGM()">💾 Export .fmgm</button>
+    <button class="btn-secondary" onclick="openReports()">📈 Reports</button>
+    <button class="btn-primary" onclick="openModal()">➕ New Asset</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="stat-card" data-filter="all" onclick="toggleStatFilter(this, 'all')">
+      <div class="label">Total Assets</div>
+      <div class="value" id="statTotal">0</div>
+    </div>
+    <div class="stat-card green" data-filter="Active" onclick="toggleStatFilter(this, 'Active')">
+      <div class="label">Active</div>
+      <div class="value" id="statActive">0</div>
+    </div>
+    <div class="stat-card orange" data-filter="Maintenance" onclick="toggleStatFilter(this, 'Maintenance')">
+      <div class="label">In Maintenance</div>
+      <div class="value" id="statMaint">0</div>
+    </div>
+    <div class="stat-card red" data-filter="Retired" onclick="toggleStatFilter(this, 'Retired')">
+      <div class="label">Retired</div>
+      <div class="value" id="statRetired">0</div>
+    </div>
+    <div class="stat-card" data-filter="value">
+      <div class="label">Total Value</div>
+      <div class="value" id="statValue">$0</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="searchInput" placeholder="🔍 Search by name, tag, serial, notes..." oninput="renderTable()" />
+    <select id="filterStatus" onchange="syncStatSelection(); renderTable()">
+      <option value="">All Statuses</option>
+      <option value="Active">Active</option>
+      <option value="Maintenance">Maintenance</option>
+      <option value="Stored">Stored</option>
+      <option value="Retired">Retired</option>
+    </select>
+    <select id="filterType" onchange="renderTable()">
+      <option value="">All Types</option>
+    </select>
+    <select id="filterFloor" onchange="renderTable()">
+      <option value="">All Floors</option>
+    </select>
+    <select id="filterRoom" onchange="renderTable()">
+      <option value="">All Rooms / Zones</option>
+    </select>
+    <select id="filterDepartment" onchange="renderTable()">
+      <option value="">All Departments</option>
+    </select>
+    <select id="filterAssigned" onchange="renderTable()">
+      <option value="">All Assigned To</option>
+    </select>
+    <button class="btn-ghost" onclick="clearFilters()">Clear</button>
+  </div>
+
+  <!-- Bulk Actions Bar -->
+  <div class="bulk-actions" id="bulkActions">
+    <div class="info"><span id="selectedCount">0</span> asset(s) selected</div>
+    <div class="actions">
+      <button onclick="printSelectedQRCodes()">🖨️ Print QR Codes</button>
+      <button onclick="clearSelection()">✕ Clear Selection</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 40px;"><input type="checkbox" class="select-all-checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" /></th>
+          <th>Asset Tag</th>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Location</th>
+          <th>Department</th>
+          <th>Assigned To</th>
+          <th>Status</th>
+          <th>Value</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="assetTableBody"></tbody>
+    </table>
+    <div id="emptyState" class="empty" style="display:none;">
+      <h3>No assets yet</h3>
+      <p>Click "New Asset" to add your first item, or import an existing .fmgm / CSV file.</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-main">
+    Created by <strong>Phillip De Suze</strong> · 
+    <a href="mailto:pdesuze@outlook">pdesuze@outlook</a> · 
+    <a onclick="openAbout()">Contact for updates or modifications</a>
+  </div>
+  <div>
+    Released under the <a href="https://opensource.org/licenses/MIT" target="_blank">MIT License</a> · 
+    © <span id="copyrightYear"></span> FacilityForge
+  </div>
+</footer>
+
+<!-- Asset Modal -->
+<div class="modal-overlay" id="assetModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">New Asset</h2>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="assetForm" class="form-grid">
+        <input type="hidden" id="assetId" />
+        <div class="form-group" id="tagGroup">
+          <label>Asset Tag *</label>
+          <input type="text" id="assetTag" required placeholder="e.g., BLDG-00123" />
+          <div class="field-error" id="tagError">This asset tag is already in use. Tags must be unique.</div>
+        </div>
+        <div class="form-group">
+          <label>Asset Name *</label>
+          <input type="text" id="assetName" required placeholder="e.g., Main HVAC Unit" />
+        </div>
+        <div class="form-group">
+          <label>Asset Type *</label>
+          <input type="text" id="assetType" list="typeList" required placeholder="e.g., HVAC, Furniture, IT" />
+          <datalist id="typeList">
+            <option value="HVAC"></option>
+            <option value="Electrical"></option>
+            <option value="Plumbing"></option>
+            <option value="Furniture"></option>
+            <option value="IT Equipment"></option>
+            <option value="Vehicle"></option>
+            <option value="Tool"></option>
+            <option value="Appliance"></option>
+            <option value="Safety Equipment"></option>
+            <option value="Building Structure"></option>
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="assetStatus">
+            <option value="Active">Active</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Stored">Stored</option>
+            <option value="Retired">Retired</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Building / Facility</label>
+          <input type="text" id="assetBuilding" placeholder="e.g., HQ Building A" />
+        </div>
+        <div class="form-group">
+          <label>Floor</label>
+          <input type="text" id="assetFloor" placeholder="e.g., 2nd Floor" />
+        </div>
+        <div class="form-group">
+          <label>Room / Zone</label>
+          <input type="text" id="assetRoom" placeholder="e.g., Room 204" />
+        </div>
+        <div class="form-group">
+          <label>Department</label>
+          <input type="text" id="assetDepartment" list="departmentList" placeholder="e.g., Operations, IT, HR" />
+          <datalist id="departmentList">
+            <option value="Operations"></option>
+            <option value="IT"></option>
+            <option value="Human Resources"></option>
+            <option value="Finance"></option>
+            <option value="Maintenance"></option>
+            <option value="Security"></option>
+            <option value="Administration"></option>
+            <option value="Sales"></option>
+            <option value="Marketing"></option>
+            <option value="Facilities"></option>
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>Manufacturer</label>
+          <input type="text" id="assetManufacturer" placeholder="e.g., Siemens" />
+        </div>
+        <div class="form-group">
+          <label>Model</label>
+          <input type="text" id="assetModel" placeholder="e.g., X-200 Pro" />
+        </div>
+        <div class="form-group">
+          <label>Serial Number</label>
+          <input type="text" id="assetSerial" placeholder="e.g., SN123456789" />
+        </div>
+        <div class="form-group">
+          <label>Assigned To</label>
+          <input type="text" id="assetAssigned" list="assignedList" placeholder="e.g., John Doe" />
+          <datalist id="assignedList"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Purchase Date</label>
+          <input type="date" id="assetPurchaseDate" />
+        </div>
+        <div class="form-group">
+          <label>Warranty Expiry</label>
+          <input type="date" id="assetWarranty" />
+        </div>
+        <div class="form-group">
+          <label>Purchase Cost ($)</label>
+          <input type="number" id="assetCost" step="0.01" min="0" placeholder="0.00" />
+        </div>
+        <div class="form-group">
+          <label>Condition</label>
+          <select id="assetCondition">
+            <option value="New">New</option>
+            <option value="Good">Good</option>
+            <option value="Fair">Fair</option>
+            <option value="Poor">Poor</option>
+            <option value="Needs Repair">Needs Repair</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Tags / Labels (comma separated)</label>
+          <input type="text" id="assetTags" placeholder="e.g., critical, electrical, floor-2" />
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <textarea id="assetNotes" placeholder="Additional information, maintenance history, etc."></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn-accent" onclick="saveAsset()">💾 Save Asset</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR Code Modal -->
+<div class="modal-overlay" id="qrModal">
+  <div class="modal" style="max-width: 500px;">
+    <div class="modal-header">
+      <h2>Asset QR Code</h2>
+      <button class="close-btn" onclick="closeQRModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="qr-modal-content">
+        <div class="qr-code-container">
+          <canvas id="qrCanvas"></canvas>
+        </div>
+        <div>
+          <div class="qr-asset-tag" id="qrAssetTag"></div>
+        </div>
+        <div class="qr-label" id="qrAssetName"></div>
+        <div class="qr-label" id="qrAssetLocation" style="font-size: 12px; margin-top: 4px;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeQRModal()">Close</button>
+      <button class="btn-accent" onclick="printQRCode()">🖨️ Print Label</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSV Import Modal -->
+<div class="modal-overlay" id="csvModal">
+  <div class="modal wide">
+    <div class="modal-header">
+      <h2>Import CSV</h2>
+      <button class="close-btn" onclick="closeCSVModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0; color: var(--ink-secondary);">
+        Review the preview below and map CSV columns to asset fields. The first row is treated as headers.
+      </p>
+      <div class="csv-mapping" id="csvMapping"></div>
+      <div class="csv-preview" id="csvPreview"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeCSVModal()">Cancel</button>
+      <button class="btn-accent" onclick="confirmCSVImport()">✅ Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reports Modal -->
+<div class="modal-overlay" id="reportsModal">
+  <div class="modal wide">
+    <div class="modal-header">
+      <h2>📈 Asset Reports</h2>
+      <button class="close-btn" onclick="closeReports()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="report-tabs">
+        <button class="report-tab active" onclick="switchReport('inventory', this)">Full Inventory</button>
+        <button class="report-tab" onclick="switchReport('status', this)">By Status</button>
+        <button class="report-tab" onclick="switchReport('type', this)">By Type</button>
+        <button class="report-tab" onclick="switchReport('location', this)">By Location</button>
+        <button class="report-tab" onclick="switchReport('department', this)">By Department</button>
+        <button class="report-tab" onclick="switchReport('financial', this)">Financial</button>
+      </div>
+      <div id="reportContent"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeReports()">Close</button>
+      <button class="btn-accent" onclick="printReport()">🖨️ Print / Save as PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- About / Contact Modal -->
+<div class="modal-overlay" id="aboutModal">
+  <div class="modal" style="max-width: 560px;">
+    <div class="modal-header">
+      <h2>About FacilityForge</h2>
+      <button class="close-btn" onclick="closeAbout()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="about-content">
+        <div class="about-logo">⚙️</div>
+        <h2 class="about-title">FacilityForge</h2>
+        <div class="about-version">Version 1.3 · Facilities Management & Asset Tagging</div>
+
+        <div class="about-card">
+          <h3>👤 Author & Contact</h3>
+          <div class="about-contact-row">
+            <span class="icon">👨‍💼</span>
+            <span class="label">Created by</span>
+            <span class="value">Phillip De Suze</span>
+          </div>
+          <div class="about-contact-row">
+            <span class="icon">✉️</span>
+            <span class="label">Email</span>
+            <span class="value"><a href="mailto:pdesuze@outlook">pdesuze@outlook</a></span>
+          </div>
+          <div class="about-contact-row">
+            <span class="icon">💬</span>
+            <span class="label">Support</span>
+            <span class="value">Contact for updates or modifications</span>
+          </div>
+        </div>
+
+        <div class="about-card">
+          <h3>📜 License</h3>
+          <div class="license-box">
+            <strong>MIT License</strong><br><br>
+            Copyright (c) <span id="licenseYear"></span> Phillip De Suze<br><br>
+            Permission is hereby granted, free of charge, to any person obtaining a copy
+            of this software and associated documentation files (the "Software"), to deal
+            in the Software without restriction, including without limitation the rights
+            to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+            copies of the Software, and to permit persons to whom the Software is
+            furnished to do so, subject to the following conditions:<br><br>
+            The above copyright notice and this permission notice shall be included in all
+            copies or substantial portions of the Software.<br><br>
+            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+            IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+            FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+            AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+            LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+            OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+            SOFTWARE.
+          </div>
+          <div style="margin-top: 12px; font-size: 12px;">
+            <a href="https://opensource.org/licenses/MIT" target="_blank" style="color: var(--accent);">View full license text →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-accent" onclick="closeAbout()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" style="display:none;"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+  // ============ STATE ============
+  let assets = JSON.parse(localStorage.getItem('fmgm_assets') || '[]');
+  let metadata = JSON.parse(localStorage.getItem('fmgm_metadata') || '{}');
+  let editingId = null;
+  let currentQrAsset = null;
+  let csvParsedData = null;
+  let currentReportType = 'inventory';
+  let selectedAssetIds = new Set();
+
+  // ============ YEAR ============
+  const currentYear = new Date().getFullYear();
+  document.getElementById('copyrightYear').textContent = currentYear;
+  document.getElementById('licenseYear').textContent = currentYear;
+
+  // ============ THEME ============
+  function initTheme() {
+    const saved = localStorage.getItem('fmgm_theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('fmgm_theme', next);
+  }
+  initTheme();
+
+  // ============ UTILITIES ============
+  function uid() {
+    return 'a_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function save() {
+    localStorage.setItem('fmgm_assets', JSON.stringify(assets));
+    localStorage.setItem('fmgm_metadata', JSON.stringify(metadata));
+  }
+  function toast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.className = 'toast', 3000);
+  }
+  function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function formatMoney(n) {
+    const v = parseFloat(n) || 0;
+    return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  // ============ TAG UNIQUENESS ============
+  function isTagUnique(tag, excludeId = null) {
+    const normalized = tag.trim().toLowerCase();
+    return !assets.some(a => a.tag.trim().toLowerCase() === normalized && a.id !== excludeId);
+  }
+
+  document.getElementById('assetTag').addEventListener('input', function() {
+    const tag = this.value.trim();
+    const group = document.getElementById('tagGroup');
+    if (!tag) {
+      group.classList.remove('has-error');
+      return;
+    }
+    if (!isTagUnique(tag, editingId)) {
+      group.classList.add('has-error');
+    } else {
+      group.classList.remove('has-error');
+    }
+  });
+
+  // ============ SELECTION ============
+  function toggleSelectAll(checkbox) {
+    const visibleRows = document.querySelectorAll('#assetTableBody tr');
+    if (checkbox.checked) {
+      visibleRows.forEach(row => {
+        const id = row.getAttribute('data-id');
+        selectedAssetIds.add(id);
+        row.classList.add('selected');
+        row.querySelector('.row-checkbox').checked = true;
+      });
+    } else {
+      visibleRows.forEach(row => {
+        const id = row.getAttribute('data-id');
+        selectedAssetIds.delete(id);
+        row.classList.remove('selected');
+        row.querySelector('.row-checkbox').checked = false;
+      });
+    }
+    updateBulkActions();
+  }
+
+  function toggleRowSelection(id, checkbox) {
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    if (checkbox.checked) {
+      selectedAssetIds.add(id);
+      row.classList.add('selected');
+    } else {
+      selectedAssetIds.delete(id);
+      row.classList.remove('selected');
+    }
+    updateBulkActions();
+    updateSelectAllCheckbox();
+  }
+
+  function updateSelectAllCheckbox() {
+    const visibleRows = document.querySelectorAll('#assetTableBody tr');
+    const selectAll = document.getElementById('selectAllCheckbox');
+    const allChecked = visibleRows.length > 0 && Array.from(visibleRows).every(row => 
+      selectedAssetIds.has(row.getAttribute('data-id'))
+    );
+    selectAll.checked = allChecked;
+  }
+
+  function updateBulkActions() {
+    const bulkBar = document.getElementById('bulkActions');
+    const count = selectedAssetIds.size;
+    document.getElementById('selectedCount').textContent = count;
+    if (count > 0) {
+      bulkBar.classList.add('show');
+    } else {
+      bulkBar.classList.remove('show');
+    }
+  }
+
+  function clearSelection() {
+    selectedAssetIds.clear();
+    document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = false);
+    document.querySelectorAll('#assetTableBody tr').forEach(row => row.classList.remove('selected'));
+    document.getElementById('selectAllCheckbox').checked = false;
+    updateBulkActions();
+  }
+
+  // ============ STAT CARD FILTER ============
+  function toggleStatFilter(card, filter) {
+    if (filter === 'value') return;
+    const sel = document.getElementById('filterStatus');
+    if (filter === 'all') {
+      sel.value = '';
+    } else {
+      if (sel.value === filter) sel.value = '';
+      else sel.value = filter;
+    }
+    syncStatSelection();
+    renderTable();
+  }
+
+  function syncStatSelection() {
+    const current = document.getElementById('filterStatus').value;
+    document.querySelectorAll('.stat-card').forEach(c => {
+      const f = c.getAttribute('data-filter');
+      if (f === 'all') c.classList.toggle('selected', current === '');
+      else if (f === 'value') c.classList.remove('selected');
+      else c.classList.toggle('selected', current === f);
+    });
+  }
+
+  // ============ QR CODE ============
+  function generateQRCode(asset) {
+    const qrData = JSON.stringify({
+      tag: asset.tag,
+      id: asset.id,
+      name: asset.name,
+      type: asset.type,
+      location: [asset.building, asset.floor, asset.room].filter(Boolean).join(' / '),
+      department: asset.department || '',
+      assigned: asset.assigned || ''
+    });
+
+    const canvas = document.getElementById('qrCanvas');
+    new QRious({
+      element: canvas, value: qrData, size: 220, level: 'H',
+      background: 'white', foreground: '#1a2332'
+    });
+    document.getElementById('qrAssetTag').textContent = asset.tag;
+    document.getElementById('qrAssetName').textContent = asset.name;
+    const loc = [asset.building, asset.floor, asset.room].filter(Boolean).join(' / ');
+    document.getElementById('qrAssetLocation').textContent = loc ? '📍 ' + loc : '';
+    currentQrAsset = asset;
+  }
+  function showQRCode(id) {
+    const asset = assets.find(a => a.id === id);
+    if (!asset) return;
+    generateQRCode(asset);
+    document.getElementById('qrModal').classList.add('active');
+  }
+  function closeQRModal() {
+    document.getElementById('qrModal').classList.remove('active');
+    currentQrAsset = null;
+  }
+  function printQRCode() {
+    if (!currentQrAsset) return;
+    const canvas = document.getElementById('qrCanvas');
+    const dataUrl = canvas.toDataURL('image/png');
+    const location = [currentQrAsset.building, currentQrAsset.floor, currentQrAsset.room].filter(Boolean).join(' / ');
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <!DOCTYPE html><html><head><title>Asset Label - ${escapeHtml(currentQrAsset.tag)}</title>
+      <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .label { border: 2px solid #000; padding: 20px; text-align: center; width: 300px; background: white; }
+        .label img { display: block; margin: 0 auto 10px; }
+        .tag { font-size: 22px; font-weight: 700; margin: 8px 0 4px; letter-spacing: 1px; font-family: 'Courier New', monospace; border: 1px solid #000; padding: 6px 10px; display: inline-block; background: #f0f0f0; }
+        .name { font-size: 14px; color: #333; margin-bottom: 4px; font-weight: 600; }
+        .location { font-size: 11px; color: #555; margin-top: 8px; padding-top: 8px; border-top: 1px solid #ccc; }
+        @media print { body { padding: 0; } }
+      </style></head><body>
+      <div class="label">
+        <img src="${dataUrl}" width="180" height="180" />
+        <div class="tag">${escapeHtml(currentQrAsset.tag)}</div>
+        <div class="name">${escapeHtml(currentQrAsset.name)}</div>
+        ${location ? `<div class="location">${escapeHtml(location)}</div>` : ''}
+      </div>
+      <script>window.onload = function() { window.print(); };<\/script>
+      </body></html>
+    `);
+    printWindow.document.close();
+  }
+
+  function printSelectedQRCodes() {
+    if (selectedAssetIds.size === 0) {
+      toast('No assets selected', 'error');
+      return;
+    }
+
+    const selectedAssets = assets.filter(a => selectedAssetIds.has(a.id));
+    
+    // Generate all QR codes first
+    const tempCanvas = document.createElement('canvas');
+    const labelsData = [];
+
+    selectedAssets.forEach(asset => {
+      const qrData = JSON.stringify({
+        tag: asset.tag,
+        id: asset.id,
+        name: asset.name,
+        type: asset.type,
+        location: [asset.building, asset.floor, asset.room].filter(Boolean).join(' / '),
+        department: asset.department || '',
+        assigned: asset.assigned || ''
+      });
+
+      new QRious({
+        element: tempCanvas,
+        value: qrData,
+        size: 150,
+        level: 'H',
+        background: 'white',
+        foreground: '#1a2332'
+      });
+
+      const dataUrl = tempCanvas.toDataURL('image/png');
+      const location = [asset.building, asset.floor, asset.room].filter(Boolean).join(' / ');
+
+      labelsData.push({
+        tag: asset.tag,
+        name: asset.name,
+        location: location,
+        qrDataUrl: dataUrl
+      });
+    });
+
+    // Create print page
+    const printWindow = window.open('', '_blank');
+    let labelsHtml = '';
+
+    labelsData.forEach(label => {
+      labelsHtml += `
+        <div class="label">
+          <img src="${label.qrDataUrl}" width="120" height="120" />
+          <div class="tag">${escapeHtml(label.tag)}</div>
+          <div class="name">${escapeHtml(label.name)}</div>
+          ${label.location ? `<div class="location">${escapeHtml(label.location)}</div>` : ''}
+        </div>
+      `;
+    });
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Asset QR Codes - ${selectedAssets.length} labels</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: white;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #2c5282;
+          }
+          .header h1 {
+            color: #2c5282;
+            font-size: 20px;
+            margin-bottom: 5px;
+          }
+          .header .meta {
+            color: #718096;
+            font-size: 11px;
+          }
+          .labels-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            max-width: 100%;
+          }
+          .label {
+            border: 2px solid #000;
+            padding: 12px;
+            text-align: center;
+            background: white;
+            page-break-inside: avoid;
+          }
+          .label img {
+            display: block;
+            margin: 0 auto 8px;
+          }
+          .tag {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 6px 0 3px;
+            letter-spacing: 0.5px;
+            font-family: 'Courier New', monospace;
+            border: 1px solid #000;
+            padding: 4px 8px;
+            display: inline-block;
+            background: #f7fafc;
+          }
+          .name {
+            font-size: 11px;
+            color: #2d3748;
+            margin-bottom: 2px;
+            font-weight: 600;
+            word-wrap: break-word;
+          }
+          .location {
+            font-size: 9px;
+            color: #4a5568;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid #cbd5e0;
+          }
+          .footer {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #cbd5e0;
+            text-align: center;
+            font-size: 9px;
+            color: #718096;
+          }
+          @media print {
+            body { padding: 10px; }
+            @page {
+              margin: 1cm;
+              size: letter;
+            }
+          }
+          @media screen and (max-width: 800px) {
+            .labels-container {
+              grid-template-columns: repeat(2, 1fr);
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>Asset QR Code Labels</h1>
+          <div class="meta">Generated ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })} · ${selectedAssets.length} asset(s)</div>
+        </div>
+        <div class="labels-container">
+          ${labelsHtml}
+        </div>
+        <div class="footer">
+          FacilityForge · Created by Phillip De Suze (pdesuze@outlook) · MIT License
+        </div>
+        <script>
+          window.onload = function() {
+            setTimeout(function() { window.print(); }, 500);
+          };
+        <\/script>
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+    toast(`Printing ${selectedAssets.length} QR code label(s)`, 'success');
+  }
+
+  // ============ STATS ============
+  function updateStats() {
+    document.getElementById('statTotal').textContent = assets.length;
+    document.getElementById('statActive').textContent = assets.filter(a => a.status === 'Active').length;
+    document.getElementById('statMaint').textContent = assets.filter(a => a.status === 'Maintenance').length;
+    document.getElementById('statRetired').textContent = assets.filter(a => a.status === 'Retired').length;
+    const total = assets.reduce((s, a) => s + (parseFloat(a.cost) || 0), 0);
+    document.getElementById('statValue').textContent = formatMoney(total);
+  }
+
+  // ============ FILTER DROPDOWNS ============
+  function refreshFilterDropdowns() {
+    const unique = (field) => [...new Set(assets.map(a => a[field]).filter(Boolean))].sort();
+
+    const typeSel = document.getElementById('filterType');
+    const curType = typeSel.value;
+    typeSel.innerHTML = '<option value="">All Types</option>' + unique('type').map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    typeSel.value = curType;
+
+    const floorSel = document.getElementById('filterFloor');
+    const curFloor = floorSel.value;
+    floorSel.innerHTML = '<option value="">All Floors</option>' + unique('floor').map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    floorSel.value = curFloor;
+
+    const roomSel = document.getElementById('filterRoom');
+    const curRoom = roomSel.value;
+    roomSel.innerHTML = '<option value="">All Rooms / Zones</option>' + unique('room').map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    roomSel.value = curRoom;
+
+    const deptSel = document.getElementById('filterDepartment');
+    const curDept = deptSel.value;
+    deptSel.innerHTML = '<option value="">All Departments</option>' + unique('department').map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    deptSel.value = curDept;
+
+    const assignedSel = document.getElementById('filterAssigned');
+    const curAssigned = assignedSel.value;
+    assignedSel.innerHTML = '<option value="">All Assigned To</option>' + unique('assigned').map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    assignedSel.value = curAssigned;
+
+    refreshAssignedDatalist();
+  }
+
+  function refreshAssignedDatalist() {
+    const dl = document.getElementById('assignedList');
+    const values = [...new Set(assets.map(a => a.assigned).filter(Boolean))].sort();
+    dl.innerHTML = values.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+  }
+
+  // ============ TABLE RENDER ============
+  function renderTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const fStatus = document.getElementById('filterStatus').value;
+    const fType = document.getElementById('filterType').value;
+    const fFloor = document.getElementById('filterFloor').value;
+    const fRoom = document.getElementById('filterRoom').value;
+    const fDept = document.getElementById('filterDepartment').value;
+    const fAssigned = document.getElementById('filterAssigned').value;
+
+    let filtered = assets.filter(a => {
+      if (fStatus && a.status !== fStatus) return false;
+      if (fType && a.type !== fType) return false;
+      if (fFloor && a.floor !== fFloor) return false;
+      if (fRoom && a.room !== fRoom) return false;
+      if (fDept && a.department !== fDept) return false;
+      if (fAssigned && a.assigned !== fAssigned) return false;
+      if (search) {
+        const blob = [a.tag, a.name, a.type, a.building, a.floor, a.room, a.serial, a.model, a.manufacturer, a.assigned, a.department, a.notes]
+          .join(' ').toLowerCase();
+        if (!blob.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const tbody = document.getElementById('assetTableBody');
+    const empty = document.getElementById('emptyState');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    tbody.innerHTML = filtered.map(a => {
+      const location = [a.building, a.floor, a.room].filter(Boolean).join(' / ') || '—';
+      const statusClass = 'status-' + (a.status || 'active').toLowerCase();
+      const isSelected = selectedAssetIds.has(a.id);
+      return `
+        <tr data-id="${a.id}" class="${isSelected ? 'selected' : ''}">
+          <td><input type="checkbox" class="row-checkbox" ${isSelected ? 'checked' : ''} onchange="toggleRowSelection('${a.id}', this)" /></td>
+          <td><strong>${escapeHtml(a.tag)}</strong></td>
+          <td>${escapeHtml(a.name)}</td>
+          <td>${escapeHtml(a.type || '—')}</td>
+          <td>${escapeHtml(location)}</td>
+          <td>${escapeHtml(a.department || '—')}</td>
+          <td>${escapeHtml(a.assigned || '—')}</td>
+          <td>
+            <select class="inline-status ${statusClass}" onchange="updateStatusInline('${a.id}', this.value, this)">
+              <option value="Active" ${a.status==='Active'?'selected':''}>Active</option>
+              <option value="Maintenance" ${a.status==='Maintenance'?'selected':''}>Maintenance</option>
+              <option value="Stored" ${a.status==='Stored'?'selected':''}>Stored</option>
+              <option value="Retired" ${a.status==='Retired'?'selected':''}>Retired</option>
+            </select>
+          </td>
+          <td>${formatMoney(a.cost)}</td>
+          <td>
+            <div class="row-actions">
+              <button class="btn-ghost icon-btn" onclick="showQRCode('${a.id}')" title="QR Code">📱</button>
+              <button class="btn-ghost icon-btn" onclick="editAsset('${a.id}')" title="Edit">✏️</button>
+              <button class="btn-ghost icon-btn" onclick="duplicateAsset('${a.id}')" title="Duplicate">📋</button>
+              <button class="btn-danger icon-btn" onclick="deleteAsset('${a.id}')" title="Delete">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    updateSelectAllCheckbox();
+    updateBulkActions();
+  }
+
+  // ============ INLINE STATUS EDIT ============
+  function updateStatusInline(id, newStatus, selectEl) {
+    const asset = assets.find(a => a.id === id);
+    if (!asset) return;
+    asset.status = newStatus;
+    asset.modified = new Date().toISOString();
+    save();
+    updateStats();
+    selectEl.className = 'inline-status status-' + newStatus.toLowerCase();
+    syncStatSelection();
+    toast(`Status updated to "${newStatus}"`, 'success');
+  }
+
+  // ============ MODAL ============
+  function openModal(id = null) {
+    editingId = id;
+    document.getElementById('modalTitle').textContent = id ? 'Edit Asset' : 'New Asset';
+    document.getElementById('assetForm').reset();
+    document.getElementById('assetId').value = '';
+    document.getElementById('tagGroup').classList.remove('has-error');
+
+    if (id) {
+      const a = assets.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById('assetId').value = a.id;
+      document.getElementById('assetTag').value = a.tag || '';
+      document.getElementById('assetName').value = a.name || '';
+      document.getElementById('assetType').value = a.type || '';
+      document.getElementById('assetStatus').value = a.status || 'Active';
+      document.getElementById('assetBuilding').value = a.building || '';
+      document.getElementById('assetFloor').value = a.floor || '';
+      document.getElementById('assetRoom').value = a.room || '';
+      document.getElementById('assetDepartment').value = a.department || '';
+      document.getElementById('assetManufacturer').value = a.manufacturer || '';
+      document.getElementById('assetModel').value = a.model || '';
+      document.getElementById('assetSerial').value = a.serial || '';
+      document.getElementById('assetPurchaseDate').value = a.purchaseDate || '';
+      document.getElementById('assetWarranty').value = a.warranty || '';
+      document.getElementById('assetCost').value = a.cost || '';
+      document.getElementById('assetAssigned').value = a.assigned || '';
+      document.getElementById('assetCondition').value = a.condition || 'Good';
+      document.getElementById('assetTags').value = (a.tags || []).join(', ');
+      document.getElementById('assetNotes').value = a.notes || '';
+    } else {
+      const nextNum = (assets.length + 1).toString().padStart(5, '0');
+      document.getElementById('assetTag').value = 'AST-' + nextNum;
+    }
+    document.getElementById('assetModal').classList.add('active');
+  }
+  function closeModal() {
+    document.getElementById('assetModal').classList.remove('active');
+    editingId = null;
+    document.getElementById('tagGroup').classList.remove('has-error');
+  }
+  function saveAsset() {
+    const tag = document.getElementById('assetTag').value.trim();
+    const name = document.getElementById('assetName').value.trim();
+    const type = document.getElementById('assetType').value.trim();
+
+    if (!tag || !name || !type) {
+      toast('Please fill required fields (Tag, Name, Type)', 'error');
+      return;
+    }
+
+    if (!isTagUnique(tag, editingId)) {
+      document.getElementById('tagGroup').classList.add('has-error');
+      toast('Asset tag "' + tag + '" is already in use. Please choose a unique tag.', 'error');
+      document.getElementById('assetTag').focus();
+      return;
+    }
+
+    const data = {
+      tag, name, type,
+      status: document.getElementById('assetStatus').value,
+      building: document.getElementById('assetBuilding').value.trim(),
+      floor: document.getElementById('assetFloor').value.trim(),
+      room: document.getElementById('assetRoom').value.trim(),
+      department: document.getElementById('assetDepartment').value.trim(),
+      manufacturer: document.getElementById('assetManufacturer').value.trim(),
+      model: document.getElementById('assetModel').value.trim(),
+      serial: document.getElementById('assetSerial').value.trim(),
+      purchaseDate: document.getElementById('assetPurchaseDate').value,
+      warranty: document.getElementById('assetWarranty').value,
+      cost: document.getElementById('assetCost').value,
+      assigned: document.getElementById('assetAssigned').value.trim(),
+      condition: document.getElementById('assetCondition').value,
+      tags: document.getElementById('assetTags').value.split(',').map(s => s.trim()).filter(Boolean),
+      notes: document.getElementById('assetNotes').value.trim(),
+      modified: new Date().toISOString()
+    };
+
+    if (editingId) {
+      const idx = assets.findIndex(a => a.id === editingId);
+      if (idx >= 0) {
+        assets[idx] = { ...assets[idx], ...data };
+        toast('Asset updated', 'success');
+      }
+    } else {
+      data.id = uid();
+      data.created = new Date().toISOString();
+      assets.push(data);
+      toast('Asset added', 'success');
+    }
+
+    save();
+    refreshFilterDropdowns();
+    renderTable();
+    updateStats();
+    closeModal();
+  }
+  function editAsset(id) { openModal(id); }
+  function duplicateAsset(id) {
+    const a = assets.find(x => x.id === id);
+    if (!a) return;
+    let newTag = a.tag + '-COPY';
+    let counter = 1;
+    while (!isTagUnique(newTag)) {
+      newTag = a.tag + '-COPY' + counter;
+      counter++;
+    }
+    const copy = { ...a, id: uid(), tag: newTag, created: new Date().toISOString(), modified: new Date().toISOString() };
+    assets.push(copy);
+    save();
+    refreshFilterDropdowns();
+    renderTable();
+    updateStats();
+    toast('Asset duplicated as ' + newTag, 'success');
+  }
+  function deleteAsset(id) {
+    const a = assets.find(x => x.id === id);
+    if (!a) return;
+    if (!confirm(`Delete asset "${a.name}" (${a.tag})?`)) return;
+    assets = assets.filter(x => x.id !== id);
+    selectedAssetIds.delete(id);
+    save();
+    refreshFilterDropdowns();
+    renderTable();
+    updateStats();
+    toast('Asset deleted');
+  }
+  function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterType').value = '';
+    document.getElementById('filterFloor').value = '';
+    document.getElementById('filterRoom').value = '';
+    document.getElementById('filterDepartment').value = '';
+    document.getElementById('filterAssigned').value = '';
+    syncStatSelection();
+    renderTable();
+  }
+
+  // ============ CSV IMPORT ============
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+    let i = 0;
+    while (i < text.length) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+          inQuotes = false; i++; continue;
+        }
+        field += c; i++;
+      } else {
+        if (c === '"') { inQuotes = true; i++; continue; }
+        if (c === ',') { row.push(field); field = ''; i++; continue; }
+        if (c === '\r') { i++; continue; }
+        if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+        field += c; i++;
+      }
+    }
+    if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+    return rows.filter(r => r.some(cell => cell.trim() !== ''));
+  }
+
+  function importCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const rows = parseCSV(e.target.result);
+        if (rows.length < 2) {
+          toast('CSV file appears empty or has no data rows', 'error');
+          return;
+        }
+        csvParsedData = { headers: rows[0], rows: rows.slice(1) };
+        buildCSVMapping();
+        renderCSVPreview();
+        document.getElementById('csvModal').classList.add('active');
+      } catch (err) {
+        toast('CSV parse error: ' + err.message, 'error');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  const CSV_FIELD_MAP = {
+    tag: ['tag', 'asset tag', 'asset_tag', 'id', 'code'],
+    name: ['name', 'asset name', 'asset_name', 'description'],
+    type: ['type', 'asset type', 'asset_type', 'category'],
+    status: ['status', 'state'],
+    building: ['building', 'facility', 'site'],
+    floor: ['floor', 'level'],
+    room: ['room', 'zone', 'location', 'room/zone'],
+    department: ['department', 'dept', 'division'],
+    manufacturer: ['manufacturer', 'make', 'brand', 'vendor'],
+    model: ['model'],
+    serial: ['serial', 'serial number', 'serial_number', 'sn'],
+    purchaseDate: ['purchase date', 'purchase_date', 'purchased', 'date purchased'],
+    warranty: ['warranty', 'warranty expiry', 'warranty_expiry', 'warranty date'],
+    cost: ['cost', 'price', 'value', 'purchase cost', 'purchase_cost', 'amount'],
+    assigned: ['assigned', 'assigned to', 'assigned_to', 'owner', 'responsible'],
+    condition: ['condition'],
+    notes: ['notes', 'note', 'comments']
+  };
+
+  function buildCSVMapping() {
+    const headers = csvParsedData.headers.map(h => h.toLowerCase().trim());
+    const mapping = {};
+    Object.keys(CSV_FIELD_MAP).forEach(field => {
+      const aliases = CSV_FIELD_MAP[field];
+      const idx = headers.findIndex(h => aliases.includes(h));
+      mapping[field] = idx >= 0 ? idx : -1;
+    });
+
+    const container = document.getElementById('csvMapping');
+    const fields = [
+      ['tag', 'Asset Tag *'], ['name', 'Asset Name *'], ['type', 'Asset Type *'],
+      ['status', 'Status'], ['building', 'Building'], ['floor', 'Floor'],
+      ['room', 'Room/Zone'], ['department', 'Department'], ['manufacturer', 'Manufacturer'],
+      ['model', 'Model'], ['serial', 'Serial'], ['purchaseDate', 'Purchase Date'],
+      ['warranty', 'Warranty'], ['cost', 'Cost'], ['assigned', 'Assigned To'],
+      ['condition', 'Condition'], ['notes', 'Notes']
+    ];
+    const options = ['<option value="-1">— Skip —</option>']
+      .concat(csvParsedData.headers.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`)).join('');
+
+    container.innerHTML = fields.map(([key, label]) => `
+      <div class="form-group">
+        <label>${label}</label>
+        <select data-field="${key}" class="csv-map-select">
+          ${options.replace(`value="${mapping[key]}"`, `value="${mapping[key]}" selected`)}
+        </select>
+      </div>
+    `).join('');
+  }
+
+  function renderCSVPreview() {
+    const preview = document.getElementById('csvPreview');
+    const maxRows = Math.min(csvParsedData.rows.length, 10);
+    let html = '<table><thead><tr>';
+    csvParsedData.headers.forEach(h => html += `<th>${escapeHtml(h)}</th>`);
+    html += '</tr></thead><tbody>';
+    for (let i = 0; i < maxRows; i++) {
+      html += '<tr>';
+      csvParsedData.rows[i].forEach(c => html += `<td>${escapeHtml(c)}</td>`);
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+    if (csvParsedData.rows.length > maxRows) {
+      html += `<p style="padding: 10px; color: var(--muted); text-align: center;">Showing ${maxRows} of ${csvParsedData.rows.length} rows</p>`;
+    }
+    preview.innerHTML = html;
+  }
+
+  function confirmCSVImport() {
+    if (!csvParsedData) return;
+    const selects = document.querySelectorAll('.csv-map-select');
+    const mapping = {};
+    selects.forEach(s => {
+      const field = s.getAttribute('data-field');
+      const idx = parseInt(s.value);
+      if (idx >= 0) mapping[field] = idx;
+    });
+
+    if (mapping.tag === undefined && mapping.name === undefined) {
+      toast('Please map at least Tag or Name', 'error');
+      return;
+    }
+
+    const merge = confirm(`Import ${csvParsedData.rows.length} rows?\n\nOK = Merge (skip duplicates by tag)\nCancel = Replace all`);
+
+    let added = 0, skipped = 0;
+    const newAssets = [];
+
+    csvParsedData.rows.forEach(row => {
+      const get = (field) => mapping[field] !== undefined ? (row[mapping[field]] || '').trim() : '';
+      const tag = get('tag');
+      const name = get('name');
+      const type = get('type');
+      if (!tag && !name) { skipped++; return; }
+
+      const asset = {
+        id: uid(),
+        tag: tag || ('AST-' + Date.now().toString(36).toUpperCase()),
+        name: name || 'Unnamed',
+        type: type || 'Other',
+        status: get('status') || 'Active',
+        building: get('building'),
+        floor: get('floor'),
+        room: get('room'),
+        department: get('department'),
+        manufacturer: get('manufacturer'),
+        model: get('model'),
+        serial: get('serial'),
+        purchaseDate: get('purchaseDate'),
+        warranty: get('warranty'),
+        cost: get('cost'),
+        assigned: get('assigned'),
+        condition: get('condition') || 'Good',
+        notes: get('notes'),
+        created: new Date().toISOString(),
+        modified: new Date().toISOString()
+      };
+      newAssets.push(asset);
+    });
+
+    if (merge) {
+      const existingTags = new Set(assets.map(a => a.tag.trim().toLowerCase()));
+      newAssets.forEach(a => {
+        if (!existingTags.has(a.tag.trim().toLowerCase())) {
+          assets.push(a);
+          existingTags.add(a.tag.trim().toLowerCase());
+          added++;
+        } else {
+          skipped++;
+        }
+      });
+    } else {
+      assets = newAssets;
+      added = newAssets.length;
+    }
+
+    save();
+    refreshFilterDropdowns();
+    renderTable();
+    updateStats();
+    closeCSVModal();
+    toast(`Imported ${added} assets${skipped ? ` (${skipped} skipped)` : ''}`, 'success');
+  }
+
+  function closeCSVModal() {
+    document.getElementById('csvModal').classList.remove('active');
+    csvParsedData = null;
+  }
+
+  // ============ REPORTS ============
+  function openReports() {
+    if (assets.length === 0) {
+      toast('No data to report on', 'error');
+      return;
+    }
+    document.getElementById('reportsModal').classList.add('active');
+    switchReport('inventory', document.querySelector('.report-tab'));
+  }
+  function closeReports() {
+    document.getElementById('reportsModal').classList.remove('active');
+  }
+  function switchReport(type, btn) {
+    currentReportType = type;
+    document.querySelectorAll('.report-tab').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderReport(type);
+  }
+
+  function renderReport(type) {
+    const container = document.getElementById('reportContent');
+    const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    let html = `<div style="margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+      <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Report Generated</div>
+      <div style="font-size: 14px; font-weight: 600;">${dateStr}</div>
+    </div>`;
+
+    if (type === 'inventory') {
+      html += `<div class="report-summary">
+        <div class="report-summary-item"><div class="lbl">Total Assets</div><div class="val">${assets.length}</div></div>
+        <div class="report-summary-item"><div class="lbl">Total Value</div><div class="val">${formatMoney(assets.reduce((s,a)=>s+(parseFloat(a.cost)||0),0))}</div></div>
+        <div class="report-summary-item"><div class="lbl">Avg. Cost</div><div class="val">${formatMoney(assets.reduce((s,a)=>s+(parseFloat(a.cost)||0),0) / (assets.length || 1))}</div></div>
+      </div>`;
+      html += `<table class="report-table"><thead><tr>
+        <th>Tag</th><th>Name</th><th>Type</th><th>Location</th><th>Department</th><th>Status</th><th>Cost</th>
+      </tr></thead><tbody>`;
+      assets.forEach(a => {
+        const loc = [a.building, a.floor, a.room].filter(Boolean).join(' / ') || '—';
+        html += `<tr><td>${escapeHtml(a.tag)}</td><td>${escapeHtml(a.name)}</td><td>${escapeHtml(a.type||'—')}</td><td>${escapeHtml(loc)}</td><td>${escapeHtml(a.department||'—')}</td><td>${escapeHtml(a.status)}</td><td>${formatMoney(a.cost)}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+    }
+    else if (type === 'status') {
+      const groups = {};
+      assets.forEach(a => { groups[a.status] = (groups[a.status] || 0) + 1; });
+      html += `<div class="report-summary">`;
+      Object.keys(groups).sort().forEach(s => {
+        html += `<div class="report-summary-item"><div class="lbl">${escapeHtml(s)}</div><div class="val">${groups[s]}</div></div>`;
+      });
+      html += `</div>`;
+      html += `<table class="report-table"><thead><tr><th>Status</th><th>Count</th><th>% of Total</th><th>Total Value</th></tr></thead><tbody>`;
+      Object.keys(groups).sort().forEach(s => {
+        const value = assets.filter(a => a.status === s).reduce((sum, a) => sum + (parseFloat(a.cost) || 0), 0);
+        html += `<tr><td>${escapeHtml(s)}</td><td>${groups[s]}</td><td>${((groups[s]/assets.length)*100).toFixed(1)}%</td><td>${formatMoney(value)}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+    }
+    else if (type === 'type') {
+      const groups = {};
+      assets.forEach(a => {
+        const t = a.type || 'Other';
+        if (!groups[t]) groups[t] = { count: 0, value: 0 };
+        groups[t].count++;
+        groups[t].value += parseFloat(a.cost) || 0;
+      });
+      html += `<table class="report-table"><thead><tr><th>Type</th><th>Count</th><th>% of Total</th><th>Total Value</th><th>Avg. Cost</th></tr></thead><tbody>`;
+      Object.keys(groups).sort().forEach(t => {
+        const g = groups[t];
+        html += `<tr><td>${escapeHtml(t)}</td><td>${g.count}</td><td>${((g.count/assets.length)*100).toFixed(1)}%</td><td>${formatMoney(g.value)}</td><td>${formatMoney(g.value/g.count)}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+    }
+    else if (type === 'location') {
+      const groups = {};
+      assets.forEach(a => {
+        const loc = [a.building, a.floor, a.room].filter(Boolean).join(' / ') || 'Unassigned';
+        if (!groups[loc]) groups[loc] = { count: 0, value: 0 };
+        groups[loc].count++;
+        groups[loc].value += parseFloat(a.cost) || 0;
+      });
+      html += `<table class="report-table"><thead><tr><th>Location</th><th>Asset Count</th><th>Total Value</th></tr></thead><tbody>`;
+      Object.keys(groups).sort().forEach(loc => {
+        html += `<tr><td>${escapeHtml(loc)}</td><td>${groups[loc].count}</td><td>${formatMoney(groups[loc].value)}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+    }
+    else if (type === 'department') {
+      const groups = {};
+      assets.forEach(a => {
+        const d = a.department || 'Unassigned';
+        if (!groups[d]) groups[d] = { count: 0, value: 0 };
+        groups[d].count++;
+        groups[d].value += parseFloat(a.cost) || 0;
+      });
+      html += `<table class="report-table"><thead><tr><th>Department</th><th>Asset Count</th><th>% of Total</th><th>Total Value</th></tr></thead><tbody>`;
+      Object.keys(groups).sort().forEach(d => {
+        html += `<tr><td>${escapeHtml(d)}</td><td>${groups[d].count}</td><td>${((groups[d].count/assets.length)*100).toFixed(1)}%</td><td>${formatMoney(groups[d].value)}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+    }
+    else if (type === 'financial') {
+      const totalValue = assets.reduce((s, a) => s + (parseFloat(a.cost) || 0), 0);
+      const avgCost = totalValue / (assets.length || 1);
+      const maxAsset = assets.reduce((m, a) => (parseFloat(a.cost) || 0) > (parseFloat(m?.cost) || 0) ? a : m, assets[0]);
+      const minAsset = assets.reduce((m, a) => (parseFloat(a.cost) || 0) < (parseFloat(m?.cost) || Infinity) ? a : m, assets[0]);
+      html += `<div class="report-summary">
+        <div class="report-summary-item"><div class="lbl">Total Value</div><div class="val">${formatMoney(totalValue)}</div></div>
+        <div class="report-summary-item"><div class="lbl">Average Cost</div><div class="val">${formatMoney(avgCost)}</div></div>
+        <div class="report-summary-item"><div class="lbl">Highest Value</div><div class="val">${maxAsset ? formatMoney(maxAsset.cost) : '$0'}</div></div>
+        <div class="report-summary-item"><div class="lbl">Lowest Value</div><div class="val">${minAsset ? formatMoney(minAsset.cost) : '$0'}</div></div>
+      </div>`;
+      html += `<div class="report-section"><h3>Top 10 Most Valuable Assets</h3>
+        <table class="report-table"><thead><tr><th>Tag</th><th>Name</th><th>Type</th><th>Department</th><th>Value</th></tr></thead><tbody>`;
+      [...assets].sort((a,b) => (parseFloat(b.cost)||0) - (parseFloat(a.cost)||0)).slice(0, 10).forEach(a => {
+        html += `<tr><td>${escapeHtml(a.tag)}</td><td>${escapeHtml(a.name)}</td><td>${escapeHtml(a.type||'—')}</td><td>${escapeHtml(a.department||'—')}</td><td>${formatMoney(a.cost)}</td></tr>`;
+      });
+      html += `</tbody></table></div>`;
+    }
+
+    container.innerHTML = html;
+  }
+
+  function printReport() {
+    const content = document.getElementById('reportContent').innerHTML;
+    const reportTitles = {
+      inventory: 'Full Asset Inventory Report',
+      status: 'Assets by Status Report',
+      type: 'Assets by Type Report',
+      location: 'Assets by Location Report',
+      department: 'Assets by Department Report',
+      financial: 'Financial Summary Report'
+    };
+    const title = reportTitles[currentReportType] || 'Asset Report';
+    const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <!DOCTYPE html><html><head><title>${title}</title>
+      <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 30px; color: #1a2332; }
+        .header { border-bottom: 3px solid #2c5282; padding-bottom: 15px; margin-bottom: 20px; }
+        .header h1 { margin: 0; color: #2c5282; font-size: 24px; }
+        .header .meta { color: #718096; font-size: 12px; margin-top: 6px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+        th, td { border: 1px solid #cbd5e0; padding: 8px; text-align: left; }
+        th { background: #2c5282; color: white; font-size: 11px; text-transform: uppercase; }
+        tr:nth-child(even) { background: #f7fafc; }
+        .summary { display: flex; flex-wrap: wrap; gap: 12px; margin: 15px 0; }
+        .summary-item { border-left: 4px solid #2c5282; padding: 10px 14px; background: #f7fafc; min-width: 150px; }
+        .summary-item .lbl { font-size: 10px; color: #718096; text-transform: uppercase; }
+        .summary-item .val { font-size: 20px; font-weight: 700; margin-top: 3px; }
+        .footer { margin-top: 30px; padding-top: 15px; border-top: 1px solid #cbd5e0; font-size: 10px; color: #718096; text-align: center; }
+        .report-section { margin-top: 20px; }
+        .report-section h3 { color: #2c5282; margin-bottom: 8px; font-size: 14px; }
+        @media print {
+          body { padding: 15px; }
+          @page { margin: 1.5cm; }
+        }
+      </style></head><body>
+      <div class="header">
+        <h1>${title}</h1>
+        <div class="meta">FacilityForge · Generated ${dateStr} · Total Assets: ${assets.length}</div>
+      </div>
+      ${content}
+      <div class="footer">
+        FacilityForge · Created by Phillip De Suze (pdesuze@outlook) · MIT License
+      </div>
+      <script>window.onload = function() { window.print(); };<\/script>
+      </body></html>
+    `);
+    printWindow.document.close();
+  }
+
+  // ============ ABOUT / CONTACT MODAL ============
+  function openAbout() {
+    document.getElementById('aboutModal').classList.add('active');
+  }
+  function closeAbout() {
+    document.getElementById('aboutModal').classList.remove('active');
+  }
+
+  // ============ EXPORT .FMGM ============
+  function exportFMGM() {
+    if (assets.length === 0) {
+      toast('No assets to export', 'error');
+      return;
+    }
+    const payload = {
+      format: 'fmgm',
+      version: '1.3',
+      exported: new Date().toISOString(),
+      metadata: {
+        application: 'FacilityForge',
+        totalAssets: assets.length,
+        facility: metadata.facility || 'Facility'
+      },
+      assets: assets
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `facilities_${stamp}.fmgm`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('Exported .fmgm file', 'success');
+  }
+
+  function importFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!data.assets || !Array.isArray(data.assets)) {
+          throw new Error('Invalid .fmgm file: missing assets array');
+        }
+        const imported = data.assets.map(a => ({
+          ...a,
+          id: a.id || uid(),
+          created: a.created || new Date().toISOString(),
+          modified: new Date().toISOString()
+        }));
+        const merge = confirm(`Import ${imported.length} assets?\n\nOK = Merge with existing\nCancel = Replace all`);
+        if (merge) {
+          const existingTags = new Set(assets.map(a => a.tag.trim().toLowerCase()));
+          let added = 0;
+          imported.forEach(a => {
+            if (!existingTags.has(a.tag.trim().toLowerCase())) {
+              assets.push(a);
+              existingTags.add(a.tag.trim().toLowerCase());
+              added++;
+            }
+          });
+          toast(`Imported ${added} new assets (${imported.length - added} duplicates skipped)`, 'success');
+        } else {
+          assets = imported;
+          toast(`Replaced with ${imported.length} assets`, 'success');
+        }
+        if (data.metadata) metadata = { ...metadata, ...data.metadata };
+        save();
+        refreshFilterDropdowns();
+        renderTable();
+        updateStats();
+      } catch (err) {
+        toast('Import failed: ' + err.message, 'error');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  // ============ INIT ============
+  refreshFilterDropdowns();
+  renderTable();
+  updateStats();
+  syncStatSelection();
+
+  ['assetModal', 'qrModal', 'csvModal', 'reportsModal', 'aboutModal'].forEach(id => {
+    document.getElementById(id).addEventListener('click', (e) => {
+      if (e.target.id === id) {
+        if (id === 'assetModal') closeModal();
+        else if (id === 'qrModal') closeQRModal();
+        else if (id === 'csvModal') closeCSVModal();
+        else if (id === 'reportsModal') closeReports();
+        else if (id === 'aboutModal') closeAbout();
+      }
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeModal();
+      closeQRModal();
+      closeCSVModal();
+      closeReports();
+      closeAbout();
+    }
+  });
+</script>
+
+</body>
+</html>
